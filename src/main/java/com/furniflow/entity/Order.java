@@ -35,6 +35,28 @@ public class Order {
     @JoinColumn(name = "showroom_id", nullable = false)
     private Showroom showroom;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "quotation_id")
+    private Quotation quotation;
+
+    public Quotation getQuotation() { return quotation; }
+    public void setQuotation(Quotation quotation) { this.quotation = quotation; }
+
+    @Column(length=20) private String fulfillmentMethod;
+    @Column(precision=12,scale=2) private BigDecimal deliveryCharge;
+    public String getFulfillmentMethod(){return fulfillmentMethod;}
+    public void setFulfillmentMethod(String v){fulfillmentMethod=v;}
+    public BigDecimal getDeliveryCharge(){return deliveryCharge;}
+    public void setDeliveryCharge(BigDecimal v){deliveryCharge=v;}
+    private java.time.LocalDateTime collectedAt;
+    private String collectedBy;
+    @Column(length=500) private String collectionNote;
+    public java.time.LocalDateTime getCollectedAt(){return collectedAt;}
+    public void setCollectedAt(java.time.LocalDateTime v){collectedAt=v;}
+    public String getCollectedBy(){return collectedBy;}
+    public void setCollectedBy(String v){collectedBy=v;}
+    public String getCollectionNote(){return collectionNote;}
+    public void setCollectionNote(String v){collectionNote=v;}
     public Order() {
     }
 

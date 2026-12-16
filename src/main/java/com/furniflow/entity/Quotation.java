@@ -27,10 +27,34 @@ public class Quotation {
     @Column(nullable = false)
     private String status;
 
+    // Optional reference image and commercial terms for richer furniture proposals.
+    @Column(length = 1200)
+    private String referenceImage;
+
+    @Column(columnDefinition = "TEXT")
+    private String termsAndConditions;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "customer_id", nullable = false)
     private Customer customer;
 
+    public String getReferenceImage() { return referenceImage; }
+    public void setReferenceImage(String referenceImage) { this.referenceImage = referenceImage; }
+    public String getTermsAndConditions() { return termsAndConditions; }
+    public void setTermsAndConditions(String termsAndConditions) { this.termsAndConditions = termsAndConditions; }
+
+    @Column(length=20) private String fulfillmentMethod;
+    @Column(precision=12,scale=2) private BigDecimal deliveryCharge;
+    public String getFulfillmentMethod(){return fulfillmentMethod;}
+    public void setFulfillmentMethod(String v){fulfillmentMethod=v;}
+    public BigDecimal getDeliveryCharge(){return deliveryCharge;}
+    public void setDeliveryCharge(BigDecimal v){deliveryCharge=v;}
+    @ElementCollection(fetch=FetchType.EAGER)
+    @CollectionTable(name="quotation_lines",joinColumns=@JoinColumn(name="quotation_id"))
+    @OrderColumn(name="line_index")
+    private java.util.List<QuotationLine> lines = new java.util.ArrayList<>();
+    public java.util.List<QuotationLine> getLines(){return lines;}
+    public void setLines(java.util.List<QuotationLine> v){lines=v;}
     public Quotation() {
     }
 

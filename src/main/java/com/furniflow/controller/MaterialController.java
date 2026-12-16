@@ -63,7 +63,12 @@ public class MaterialController {
                 materialService.updateStock(id, quantity)
         );
     }
-
+@GetMapping("/low-stock")
+public ResponseEntity<List<Material>> getLowStockMaterials() {
+    return ResponseEntity.ok(
+            materialService.getLowStockMaterials()
+    );
+}
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteMaterial(
             @PathVariable Long id) {

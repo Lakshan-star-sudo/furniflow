@@ -21,6 +21,11 @@ public class WorkOrder {
     @Column(nullable = false)
     private String status;
 
+    // Null for existing/manual work orders.
+    private Boolean managedRouting;
+    public boolean isManagedRouting(){return Boolean.TRUE.equals(managedRouting);}
+    public void setManagedRouting(Boolean value){managedRouting=value;}
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "order_id", nullable = false)
     private Order order;

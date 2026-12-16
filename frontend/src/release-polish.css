@@ -1,0 +1,10 @@
+/* Stage 12: restrained presentation polish, scoped to existing layout. */
+:root{--ff-focus:#238768;--ff-ink:#183b40}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--ff-focus);outline-offset:3px}
+.v5-card,.report-card{box-shadow:0 4px 18px #173a3410}
+.v5-table th{color:#526d79}.v5-caption,.v5-card-head p{color:#526d79}
+.v5-table tbody tr:nth-child(even){background:#fbfcfc}.v5-table tbody tr:hover{background:#eef7f2}
+.v5-modal-foot{background:#f8faf9}
+.delivery-signature{display:block;width:100%;max-width:600px;aspect-ratio:600/220;object-fit:contain;background:#fff;border:1px solid #c9dad3;border-radius:12px}
+@media(max-width:650px){.v5-hero{padding:20px;align-items:flex-start;flex-wrap:wrap}.v5-card-head{padding:16px;flex-wrap:wrap}.v5-modal-head,.v5-modal-body,.v5-modal-foot{padding:18px}.v5-form-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}

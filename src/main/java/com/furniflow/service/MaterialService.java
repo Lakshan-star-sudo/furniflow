@@ -10,7 +10,7 @@ public interface MaterialService {
     Material createMaterial(Material material);
 
     List<Material> getAllMaterials();
-
+    List<Material> getLowStockMaterials();
     Material getMaterialById(Long id);
 
     Material updateMaterial(Long id, Material material);

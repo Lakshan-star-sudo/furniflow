@@ -16,7 +16,8 @@ public class Material {
 
     private String category;
 
-    @Column(nullable = false)
+    // BOM issue quantities support up to three decimal places (e.g., 2.008 m²).
+    @Column(nullable = false, precision = 16, scale = 3)
     private BigDecimal quantityInStock = BigDecimal.ZERO;
 
     @Column(nullable = false)

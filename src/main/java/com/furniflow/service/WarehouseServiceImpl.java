@@ -47,11 +47,12 @@ public class WarehouseServiceImpl implements WarehouseService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public Warehouse updateWarehouse(
             Long id,
             Warehouse warehouse) {
 
-        Warehouse existing = warehouseRepository.findById(id)
+        Warehouse existing = warehouseRepository.findByIdForUpdate(id)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
                                 "Warehouse not found"));
@@ -67,6 +68,7 @@ public class WarehouseServiceImpl implements WarehouseService {
         }
 
         if (warehouse.getStatus() != null) {
+            if(!"ACTIVE".equals(warehouse.getStatus())&&locationBalances.existsByLocationKeyAndQuantityGreaterThan("WAREHOUSE:"+id,0))throw new IllegalArgumentException("Transfer all stock before deactivating this location");
             existing.setStatus(
                     warehouse.getStatus());
         }
@@ -74,14 +76,17 @@ public class WarehouseServiceImpl implements WarehouseService {
         return warehouseRepository.save(existing);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired private com.furniflow.repository.LocationBalanceRepository locationBalances;
     @Override
+    @org.springframework.transaction.annotation.Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public void deleteWarehouse(Long id) {
 
-        Warehouse existing = warehouseRepository.findById(id)
+        Warehouse existing = warehouseRepository.findByIdForUpdate(id)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
                                 "Warehouse not found"));
 
+        if(locationBalances.existsByLocationKeyAndQuantityGreaterThan("WAREHOUSE:"+id,0))throw new IllegalArgumentException("Transfer all stock before deleting this location");
         warehouseRepository.delete(existing);
     }
 }

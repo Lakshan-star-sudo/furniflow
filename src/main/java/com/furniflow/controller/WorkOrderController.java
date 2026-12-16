@@ -53,6 +53,11 @@ public class WorkOrderController {
                 .body(toResponse(saved));
     }
 
+    @PostMapping("/{id}/populate-items")
+    public ResponseEntity<java.util.Map<String, Integer>> populateMissingItems(@PathVariable Long id) {
+        return ResponseEntity.ok(java.util.Map.of("added", workOrderService.populateMissingItems(id)));
+    }
+
     @GetMapping
     public ResponseEntity<List<WorkOrderResponse>> getAllWorkOrders() {
 

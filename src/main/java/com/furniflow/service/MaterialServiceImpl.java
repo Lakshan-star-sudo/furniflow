@@ -1,3 +1,4 @@
+
 package com.furniflow.service;
 
 import com.furniflow.entity.Material;
@@ -5,7 +6,10 @@ import com.furniflow.entity.Warehouse;
 import com.furniflow.exception.ResourceNotFoundException;
 import com.furniflow.repository.MaterialRepository;
 import com.furniflow.repository.WarehouseRepository;
+import com.furniflow.repository.StockMovementRepository;
+
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -15,13 +19,16 @@ public class MaterialServiceImpl implements MaterialService {
 
     private final MaterialRepository materialRepository;
     private final WarehouseRepository warehouseRepository;
+    private final StockMovementRepository stockMovementRepository;
 
     public MaterialServiceImpl(
             MaterialRepository materialRepository,
-            WarehouseRepository warehouseRepository) {
+            WarehouseRepository warehouseRepository,
+            StockMovementRepository stockMovementRepository) {
 
         this.materialRepository = materialRepository;
         this.warehouseRepository = warehouseRepository;
+        this.stockMovementRepository = stockMovementRepository;
     }
 
     @Override
@@ -29,17 +36,20 @@ public class MaterialServiceImpl implements MaterialService {
 
         if (material.getMaterialName() == null ||
                 material.getMaterialName().trim().isEmpty()) {
-            throw new RuntimeException("Material name is required");
+            throw new IllegalArgumentException(
+                    "Material name is required");
         }
 
         if (material.getUnit() == null ||
                 material.getUnit().trim().isEmpty()) {
-            throw new RuntimeException("Material unit is required");
+            throw new IllegalArgumentException(
+                    "Material unit is required");
         }
 
         if (material.getWarehouse() == null ||
                 material.getWarehouse().getWarehouseId() == null) {
-            throw new RuntimeException("Warehouse is required");
+            throw new IllegalArgumentException(
+                    "Warehouse is required");
         }
 
         Warehouse warehouse = warehouseRepository
@@ -97,16 +107,21 @@ public class MaterialServiceImpl implements MaterialService {
     }
 
     @Override
+    @Transactional
     public Material updateMaterial(
             Long id,
             Material material) {
 
-        Material existing = materialRepository.findById(id)
+        Material existing = materialRepository.findByIdForUpdate(id)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
                                 "Material not found"));
 
         if (material.getMaterialName() != null) {
+            if (material.getMaterialName().isBlank()) {
+                throw new IllegalArgumentException(
+                        "Material name cannot be blank");
+            }
             existing.setMaterialName(
                     material.getMaterialName());
         }
@@ -117,6 +132,10 @@ public class MaterialServiceImpl implements MaterialService {
         }
 
         if (material.getUnit() != null) {
+            if (material.getUnit().isBlank()) {
+                throw new IllegalArgumentException(
+                        "Material unit cannot be blank");
+            }
             existing.setUnit(material.getUnit());
         }
 
@@ -161,28 +180,12 @@ public class MaterialServiceImpl implements MaterialService {
     }
 
     @Override
-    public Material updateStock(
-            Long id,
-            BigDecimal quantity) {
+    public Material updateStock(Long id, BigDecimal quantity) {
 
-        Material material = getMaterialById(id);
-
-        if (quantity == null) {
-            throw new RuntimeException(
-                    "Stock quantity is required");
-        }
-
-        if (quantity.compareTo(BigDecimal.ZERO) < 0) {
-            throw new RuntimeException(
-                    "Stock quantity cannot be negative");
-        }
-
-        material.setQuantityInStock(quantity);
-
-        return materialRepository.save(material);
+        throw new IllegalArgumentException(
+                "Direct stock updates are not allowed. " +
+                "Use the Stock Movement API to update inventory.");
     }
-
-    
 
     @Override
     public void deleteMaterial(Long id) {
@@ -192,6 +195,11 @@ public class MaterialServiceImpl implements MaterialService {
                         new ResourceNotFoundException(
                                 "Material not found"));
 
+        if (stockMovementRepository.existsByMaterial_MaterialId(id)) {
+            throw new IllegalArgumentException(
+                    "Cannot delete material with stock movement history");
+        }
+
         materialRepository.delete(material);
     }
 
@@ -199,9 +207,21 @@ public class MaterialServiceImpl implements MaterialService {
             BigDecimal value,
             String fieldName) {
 
+        if (value == null) {
+            throw new IllegalArgumentException(
+                    fieldName + " is required");
+        }
+
         if (value.compareTo(BigDecimal.ZERO) < 0) {
-            throw new RuntimeException(
+            throw new IllegalArgumentException(
                     fieldName + " cannot be negative");
         }
+
+        
     }
+    
+    @Override
+public List<Material> getLowStockMaterials() {
+    return materialRepository.findLowStockMaterials();
+}
 }

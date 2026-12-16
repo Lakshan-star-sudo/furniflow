@@ -27,6 +27,43 @@ public class Product {
 
     private String image;
 
+    // Existing products default to manufactured without changing historical records.
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private ProductType productType = ProductType.MANUFACTURED;
+
+    public ProductType getProductType() {
+        return productType == null ? ProductType.MANUFACTURED : productType;
+    }
+
+    public void setProductType(ProductType productType) {
+        this.productType = productType == null ? ProductType.MANUFACTURED : productType;
+    }
+
+    // Optional furniture specifications; dimensions are in centimeters.
+    private BigDecimal widthCm;
+    private BigDecimal depthCm;
+    private BigDecimal heightCm;
+    private String primaryMaterial;
+    private String finish;
+    private String colour;
+    private String warranty;
+
+    public BigDecimal getWidthCm() {return widthCm;}
+    public void setWidthCm(BigDecimal v) {widthCm=v;}
+    public BigDecimal getDepthCm() {return depthCm;}
+    public void setDepthCm(BigDecimal v) {depthCm=v;}
+    public BigDecimal getHeightCm() {return heightCm;}
+    public void setHeightCm(BigDecimal v) {heightCm=v;}
+    public String getPrimaryMaterial() {return primaryMaterial;}
+    public void setPrimaryMaterial(String v) {primaryMaterial=v;}
+    public String getFinish() {return finish;}
+    public void setFinish(String v) {finish=v;}
+    public String getColour() {return colour;}
+    public void setColour(String v) {colour=v;}
+    public String getWarranty() {return warranty;}
+    public void setWarranty(String v) {warranty=v;}
+
     public Product() {
     }
 
