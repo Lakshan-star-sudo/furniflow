@@ -21,9 +21,8 @@ public class OrderController {
     public ResponseEntity<Order> createOrder(
             @RequestBody Order order) {
 
-        return ResponseEntity.ok(
-                orderService.createOrder(order)
-        );
+        throw new IllegalArgumentException(
+                "Use POST /api/sales-orders/complete with one or more furniture items to create an order");
     }
 
     @GetMapping

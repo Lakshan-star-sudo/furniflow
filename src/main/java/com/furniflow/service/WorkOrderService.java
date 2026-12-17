@@ -7,6 +7,8 @@ public interface WorkOrderService {
 
     WorkOrder createWorkOrder(WorkOrder workOrder, Long orderId);
 
+    int populateMissingItems(Long workOrderId);
+
     List<WorkOrder> getAllWorkOrders();
 
     WorkOrder getWorkOrderById(Long workOrderId);

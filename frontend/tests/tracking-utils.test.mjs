@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {fixState,mapLinks} from '../src/trackingUtils.js';
+const row={latitude:7.2,longitude:79.8,receivedMillis:100000,observedMillis:99000};
+test('null and invalid fixes never look live',()=>{assert.equal(fixState(null),'No position');assert.equal(fixState({...row,latitude:null}),'No position');assert.equal(fixState({...row,latitude:91}),'No position');assert.equal(mapLinks(null),null)});
+test('freshness considers device fix age as well as receipt age',()=>{assert.equal(fixState(row,120000),'Recent position');assert.equal(fixState(row,160001),'Last known · stale');assert.equal(fixState({...row,observedMillis:30000},110000),'Last known · stale')});
+test('map links point at received coordinates only',()=>{const links=mapLinks(row),url=new URL(links.embed);assert.equal(url.hostname,'www.openstreetmap.org');assert.equal(url.searchParams.get('marker'),'7.2,79.8');assert.equal(new URL(links.external).searchParams.get('mlat'),'7.2')});

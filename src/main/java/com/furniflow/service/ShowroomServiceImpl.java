@@ -46,9 +46,10 @@ public class ShowroomServiceImpl implements ShowroomService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public Showroom updateShowroom(Long id, Showroom showroom) {
 
-        Showroom existing = showroomRepository.findById(id)
+        Showroom existing = showroomRepository.findByIdForUpdate(id)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Showroom not found"));
 
@@ -65,19 +66,21 @@ public class ShowroomServiceImpl implements ShowroomService {
         }
 
         if (showroom.getStatus() != null) {
+            if(!"ACTIVE".equals(showroom.getStatus())&&locationBalances.existsByLocationKeyAndQuantityGreaterThan("SHOWROOM:"+id,0))throw new IllegalArgumentException("Transfer all stock before deactivating this location");
             existing.setStatus(showroom.getStatus());
         }
 
         return showroomRepository.save(existing);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired private com.furniflow.repository.LocationBalanceRepository locationBalances;
     @Override
+    @org.springframework.transaction.annotation.Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public void deleteShowroom(Long id) {
 
-        Showroom existing = showroomRepository.findById(id)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Showroom not found"));
-
+        Showroom existing = showroomRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Showroom not found"));
+        if(locationBalances.existsByLocationKeyAndQuantityGreaterThan("SHOWROOM:"+id,0))throw new IllegalArgumentException("Transfer all stock before deleting this location");
         showroomRepository.delete(existing);
     }
 }

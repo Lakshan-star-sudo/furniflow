@@ -19,11 +19,13 @@ public class OrderServiceImpl implements OrderService {
     private final OrderRepository orderRepository;
     private final CustomerRepository customerRepository;
     private final ShowroomRepository showroomRepository;
+    private final LocationInventoryService inventory;
 
     public OrderServiceImpl(
             OrderRepository orderRepository,
             CustomerRepository customerRepository,
-            ShowroomRepository showroomRepository) {
+            ShowroomRepository showroomRepository, LocationInventoryService inventory) {
+        this.inventory=inventory;
 
         this.orderRepository = orderRepository;
         this.customerRepository = customerRepository;
@@ -85,6 +87,7 @@ public class OrderServiceImpl implements OrderService {
             order.setStatus("PENDING");
         }
 
+        if(!"PENDING".equals(order.getStatus()))throw new IllegalArgumentException("New orders must be pending");
         order.setCustomer(customer);
         order.setShowroom(showroom);
 
@@ -105,12 +108,18 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public Order updateOrder(Long id, Order order) {
 
-        Order existing = orderRepository.findById(id)
+        Order existing = orderRepository.findByIdForUpdate(id)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Order not found"));
 
+        boolean confirming="PENDING".equals(existing.getStatus())&&"CONFIRMED".equals(order.getStatus());
+        if ("COMPLETED".equals(existing.getStatus()) || "CANCELLED".equals(existing.getStatus()))
+            throw new IllegalArgumentException("Completed or cancelled orders cannot be edited");
+        if(existing.getQuotation()!=null && order.getCustomer()!=null && !java.util.Objects.equals(order.getCustomer().getCustomerId(),existing.getCustomer().getCustomerId()))throw new IllegalArgumentException("Quoted customer is locked");
+        if(!"PENDING".equals(existing.getStatus()) && (order.getCustomer()!=null||order.getShowroom()!=null||order.getOrderType()!=null))throw new IllegalArgumentException("Confirmed order details are locked");
         if (order.getOrderType() != null) {
             existing.setOrderType(order.getOrderType());
         }
@@ -128,6 +137,10 @@ public class OrderServiceImpl implements OrderService {
         }
 
         if (order.getStatus() != null) {
+            if (!"PENDING".equals(existing.getStatus()) && "PENDING".equals(order.getStatus()))
+                throw new IllegalArgumentException("Confirmed orders cannot return to pending");
+            if(!java.util.Objects.equals(existing.getStatus(),order.getStatus()) && !("PENDING".equals(existing.getStatus())&&"CONFIRMED".equals(order.getStatus())))
+                throw new IllegalArgumentException("Use the order confirmation, manufacturing or fulfillment workflow to change status");
             existing.setStatus(order.getStatus());
         }
 
@@ -155,7 +168,9 @@ public class OrderServiceImpl implements OrderService {
             existing.setShowroom(showroom);
         }
 
-        return orderRepository.save(existing);
+        Order saved=orderRepository.save(existing);
+        if(confirming) inventory.reserveAvailableResale(saved);
+        return saved;
     }
 
     @Override
@@ -165,6 +180,8 @@ public class OrderServiceImpl implements OrderService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Order not found"));
 
+        if (!"PENDING".equals(existing.getStatus()))
+            throw new IllegalArgumentException("Only pending orders can be deleted");
         orderRepository.delete(existing);
     }
 }

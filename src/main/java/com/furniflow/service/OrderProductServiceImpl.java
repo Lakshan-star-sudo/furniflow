@@ -7,6 +7,8 @@ import com.furniflow.exception.ResourceNotFoundException;
 import com.furniflow.repository.OrderProductRepository;
 import com.furniflow.repository.OrderRepository;
 import com.furniflow.repository.ProductRepository;
+import com.furniflow.repository.InvoiceRepository;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -18,18 +20,29 @@ public class OrderProductServiceImpl implements OrderProductService {
     private final OrderProductRepository orderProductRepository;
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
+    private final InvoiceRepository invoiceRepository;
 
     public OrderProductServiceImpl(
             OrderProductRepository orderProductRepository,
             OrderRepository orderRepository,
-            ProductRepository productRepository) {
+            ProductRepository productRepository,
+            InvoiceRepository invoiceRepository) {
 
         this.orderProductRepository = orderProductRepository;
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
+        this.invoiceRepository = invoiceRepository;
+    }
+
+    private void ensureDraftOrder(Order order) {
+        if(order.getQuotation()!=null)throw new IllegalArgumentException("Quoted order lines are locked; create a revised quotation");
+        if (!"PENDING".equals(order.getStatus()) || invoiceRepository.existsByOrder_OrderId(order.getOrderId())) {
+            throw new IllegalArgumentException("Order items are locked after confirmation or invoicing. Use an authorised amendment instead.");
+        }
     }
 
     @Override
+    @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public OrderProduct addOrderProduct(OrderProduct orderProduct) {
 
         if (orderProduct.getOrder() == null ||
@@ -49,9 +62,11 @@ public class OrderProductServiceImpl implements OrderProductService {
         }
 
         Order order = orderRepository
-                .findById(orderProduct.getOrder().getOrderId())
+                .findByIdForUpdate(orderProduct.getOrder().getOrderId())
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Order not found"));
+
+        ensureDraftOrder(order);
 
         Product product = productRepository
                 .findById(orderProduct.getProduct().getProductId())
@@ -69,6 +84,7 @@ public class OrderProductServiceImpl implements OrderProductService {
                     "Unit price cannot be negative");
         }
 
+        SalesTerms.line(product.getProductId(),orderProduct.getQuantity(),orderProduct.getUnitPrice());
         orderProduct.setOrder(order);
         orderProduct.setProduct(product);
 
@@ -107,6 +123,7 @@ public class OrderProductServiceImpl implements OrderProductService {
     }
 
     @Override
+    @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public OrderProduct updateOrderProduct(
             Long id,
             OrderProduct orderProduct) {
@@ -116,6 +133,9 @@ public class OrderProductServiceImpl implements OrderProductService {
                         .orElseThrow(() ->
                                 new ResourceNotFoundException(
                                         "Order product not found"));
+
+        Order lockedOrder=orderRepository.findByIdForUpdate(existing.getOrder().getOrderId()).orElseThrow(()->new ResourceNotFoundException("Order not found"));
+        ensureDraftOrder(lockedOrder);
 
         if (orderProduct.getQuantity() != null) {
 
@@ -144,15 +164,17 @@ public class OrderProductServiceImpl implements OrderProductService {
                     orderProduct.getCustomDetails());
         }
 
+        SalesTerms.line(existing.getProduct().getProductId(),existing.getQuantity(),existing.getUnitPrice());
         OrderProduct saved =
                 orderProductRepository.save(existing);
 
-        updateOrderTotal(existing.getOrder());
+        updateOrderTotal(lockedOrder);
 
         return saved;
     }
 
     @Override
+    @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public void deleteOrderProduct(Long id) {
 
         OrderProduct existing =
@@ -161,7 +183,8 @@ public class OrderProductServiceImpl implements OrderProductService {
                                 new ResourceNotFoundException(
                                         "Order product not found"));
 
-        Order order = existing.getOrder();
+        Order order=orderRepository.findByIdForUpdate(existing.getOrder().getOrderId()).orElseThrow(()->new ResourceNotFoundException("Order not found"));
+        ensureDraftOrder(order);
 
         orderProductRepository.delete(existing);
 
@@ -187,7 +210,7 @@ public class OrderProductServiceImpl implements OrderProductService {
             total = total.add(lineTotal);
         }
 
-        order.setTotalAmount(total);
+        order.setTotalAmount(total.add(SalesTerms.fee(order.getFulfillmentMethod(),order.getDeliveryCharge())));
 
         orderRepository.save(order);
     }

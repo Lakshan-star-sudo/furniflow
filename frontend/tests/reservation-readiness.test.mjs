@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {requiredByProduct,fullyReserved,resaleAvailability} from '../src/reservationReadiness.js';
+const order={orderId:14,showroom:{showroomId:2}};
+const lines=[{product:{productId:10},quantity:2},{product:{productId:10},quantity:2}];
+const snapshot={reservations:[{orderId:13,productId:10,locationKey:'SHOWROOM:2',quantity:4,status:'ACTIVE'}],balances:[{productId:10,locationKey:'SHOWROOM:2',available:1},{productId:10,locationKey:'SHOWROOM:1',available:10}],locations:[{key:'SHOWROOM:1',label:'Main'}]};
+test('multiple lines for same product are summed',()=>assert.equal(requiredByProduct(lines).get('10'),4));
+test('another order reservation cannot enable pickup',()=>assert.equal(fullyReserved(order,lines,snapshot),false));
+test('only exact active reservation at selected location enables pickup',()=>{const r={...snapshot.reservations[0],orderId:14};assert.equal(fullyReserved(order,lines,{...snapshot,reservations:[r]}),true);for(const patch of [{quantity:2},{locationKey:'UNALLOCATED'},{status:'CONSUMED'},{locationKey:'SHOWROOM:1'}])assert.equal(fullyReserved(order,lines,{...snapshot,reservations:[{...r,...patch}]}),false)});
+test('missing availability is not treated as sufficient',()=>{assert.equal(fullyReserved(order,lines,null),false);assert.equal(fullyReserved(order,[],snapshot),false)});
+test('shows combined requested quantity and alternative showroom',()=>{const actual=resaleAvailability({showroomId:'2',items:[{productId:'10',quantity:2},{productId:'10',quantity:2}]},[{productId:10,productType:'RESALE'}],snapshot);assert.deepEqual(actual,[{id:'10',needed:4,available:1,alternatives:['Main']}]);});

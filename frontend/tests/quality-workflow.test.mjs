@@ -1,0 +1,15 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {isFinal,latest,manufacturingBlock,releaseBlock} from '../src/qualityWorkflow.js';
+const s=(id,name,status='COMPLETED',inspections=[])=>({stageId:id,name,status,inspections});
+const item=(stages,status='COMPLETED')=>({status,jobs:[{status:'COMPLETED',stages}]});
+const qc=(qualityCheckId,result)=>({qualityCheckId,result});
+test('recognise final marker without matching arbitrary name',()=>{assert.equal(isFinal(' Final Inspection '),true);assert.equal(isFinal('not final inspection'),false)});
+test('completed operations need no optional QA',()=>assert.equal(manufacturingBlock(item([s(1,'Assembly')])),null));
+test('incomplete manufacturing blocks final',()=>assert.match(manufacturingBlock(item([s(1,'Assembly','IN_PROGRESS')])),/Complete all manufacturing/));
+test('failed intermediate inspection blocks handoff',()=>assert.match(manufacturingBlock(item([s(1,'Assembly','COMPLETED',[qc(3,'FAILED')])])),/Resolve intermediate/));
+test('latest failed inspection overrides older pass',()=>assert.equal(latest([qc(1,'PASSED'),qc(2,'FAILED')]).result,'FAILED'));
+test('final approval required before receipt',()=>assert.match(releaseBlock(item([s(1,'Assembly'),s(2,'Final Inspection')])),/Pass final/));
+test('final pass permits receipt without intermediate checks',()=>assert.equal(releaseBlock(item([s(1,'Assembly'),s(2,'Final Inspection','COMPLETED',[qc(1,'PASSED')])])),null));
+test('open rework blocks receipt even with final pass',()=>assert.match(releaseBlock(item([s(1,'Assembly'),s(2,'Final Inspection','COMPLETED',[qc(1,'PASSED')])]),[{stageId:2,status:'OPEN'}]),/Resolve outstanding/));
+test('pending final marker needs handoff',()=>assert.match(releaseBlock(item([s(1,'Assembly'),s(2,'Final Inspection','PENDING')])),/Send the completed/));
