@@ -139,5 +139,5 @@ npm run build
 
 ## Author
 
-**Lakshan**  
+**Kavisha Lakshan**  
 Software Engineering Project
